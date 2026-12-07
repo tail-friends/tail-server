@@ -11,7 +11,7 @@
 4. 실패하면 `/opt/tail-server/current_tag`에 적힌 이전 태그로 되돌리고(`.env`의 `IMAGE_TAG`도 되돌린다), 이번 배포는 실패로 끝낸다.
 5. 결과를 Discord로 알린다. 성공은 알림만, 실패·롤백은 배포한 사람을 태그한다(아래 "배포 알림").
 
-서버에는 DB(PostgreSQL), 앱 컨테이너, 사진 볼륨, 모니터링(프로메테우스·그라파나)이 docker compose로 함께 뜬다. DB·프로메테우스·관리 포트(8081)는 밖으로 열지 않고, 그라파나는 서버의 127.0.0.1:3000에만 연다.
+서버에는 DB(PostgreSQL), 앱 컨테이너, 사진 볼륨, 모니터링(프로메테우스·그라파나)이 docker compose로 함께 뜬다. GSMSV의 HTTPS 프록시가 VM의 API 포트(8080)로 요청을 전달한다. DB·프로메테우스·관리 포트(8081)는 밖으로 열지 않고, 그라파나는 서버의 127.0.0.1:3000에만 연다.
 
 ## 1. 서버 준비
 
@@ -61,8 +61,8 @@ sudo chmod 600 /opt/tail-server/.env
 | `JWT_SECRET` | `openssl rand -base64 64` 로 만든 값 |
 | `KAKAO_*`, `GOOGLE_*`, `APPLE_*` | 소셜 로그인 키. 리다이렉트 URI도 운영 도메인으로 등록 |
 | `OAUTH_TOKEN_ENCRYPTION_KEY` | `openssl rand -base64 32`. **바꾸면 저장된 애플 토큰을 풀 수 없다** |
-| `STORAGE_PUBLIC_URL` | 운영 도메인 기준 `/files` 주소 |
-| `CORS_ALLOWED_ORIGINS` | 운영 앱·웹 origin |
+| `STORAGE_PUBLIC_URL` | `https://tail-api.https.gsmsv.site/files` |
+| `CORS_ALLOWED_ORIGINS` | Vercel 관리자 웹 주소 (예: `https://admin.<도메인>`). 웹 리프레시 토큰 쿠키를 쓰므로 `*`는 안 된다. |
 | `AI_API_KEY` | Gemini API 키 |
 | `FCM_CREDENTIALS` | Firebase 서비스 계정 키 JSON을 Base64로 한 줄. 비우면 푸시를 보내지 않는다 |
 | `GRAFANA_ADMIN_PASSWORD` | 그라파나 admin 비밀번호. 강한 값. **없으면 `docker compose`가 실패해 배포가 되지 않는다** |
@@ -72,10 +72,18 @@ sudo chmod 600 /opt/tail-server/.env
 
 ### 1-5. 방화벽
 
-- SSH 포트와 앱이 쓰는 포트(8080, 또는 앞단 프록시를 쓰면 80/443)만 연다.
+- SSH와 8080의 기존 운영 규칙을 유지한다. GSMSV의 HTTPS 프록시는 VM의 8080으로 연결한다.
 - 5432(DB)는 열지 않는다. compose가 이미 포트를 게시하지 않는다.
 - 8081(관리 포트), 9090(프로메테우스), 3000(그라파나)도 열지 않는다. compose가 앞의 둘은 게시하지 않고, 그라파나는 127.0.0.1에만 게시한다.
-- HTTPS는 이 배포에 포함돼 있지 않다. 도메인과 리버스 프록시(Nginx, Caddy 등)를 앞에 두고 8080으로 넘기는 구성을 따로 준비한다.
+
+### 1-6. 도메인과 HTTPS
+
+GSMSV에서 `tail-api.https.gsmsv.site`를 VM의 8080 포트에 연결하고 HTTPS 인증서를 적용한다. 배포 전후 `curl -i https://tail-api.https.gsmsv.site/api/v1/health-check`로 확인한다.
+
+1. 운영 `.env`에 `STORAGE_PUBLIC_URL=https://tail-api.https.gsmsv.site/files`과 `CORS_ALLOWED_ORIGINS`에 Vercel의 운영 웹 origin을 설정한다.
+2. Vercel에서 관리자 웹의 `/api/v1/:path*`를 `https://tail-api.https.gsmsv.site/api/v1/:path*`로 전달하도록 외부 rewrite를 설정한다. 웹의 API 기본 주소는 `/api/v1`로 지정한다. 브라우저에서 웹과 같은 origin으로 요청하므로 `SameSite=Lax` 리프레시 쿠키를 사용할 수 있다.
+3. 카카오·구글에 Vercel 운영 웹의 `/login`을 Redirect URI로 등록한다. 웹 Apple 로그인을 켤 때는 Services ID에 운영 웹 도메인과 Return URL을 등록한다.
+4. 웹에서 로그인, 새로고침 후 토큰 재발급, 로그아웃을 확인한다. 기존 3001 포트의 관리자 웹을 운영 중이라면 Vercel 전환을 확인한 뒤 내린다.
 
 ## 2. SSH 키
 
