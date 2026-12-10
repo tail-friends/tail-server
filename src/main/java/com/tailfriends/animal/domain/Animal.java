@@ -121,6 +121,14 @@ public class Animal extends BaseTimeEntity {
         this.coolingEnd = coolingEnd;
     }
 
+    /**
+     * 종 목록의 종 ID. 직접 입력한 종이면 null.
+     * 지연 로딩 프록시의 ID만 읽으므로 종을 조회하지 않는다.
+     */
+    public Long getSpeciesId() {
+        return species == null ? null : species.getId();
+    }
+
     public void changeSpecies(Species species, String speciesName) {
         this.species = species;
         this.speciesName = speciesName;
