@@ -29,9 +29,9 @@ services:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tailfriends}
       STORAGE_LOCAL_PATH: /app/storage
     # 기본은 GSMSV HTTPS가 8080으로 붙으므로 밖에 연다. caddy(https 프로필)를 쓸 때는
-    # APP_BIND_ADDRESS=127.0.0.1로 서버 안(배포 헬스 체크)에서만 연다 (docs/deploy.md 1-6)
+    # APP_PORT=127.0.0.1:8080으로 서버 안(배포 헬스 체크)에서만 연다 (docs/deploy.md 1-6)
     ports:
-      - "${APP_BIND_ADDRESS:-0.0.0.0}:8080:8080"
+      - "${APP_PORT:-8080}:8080"
     volumes:
       - photo-data:/app/storage
     depends_on:

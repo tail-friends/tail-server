@@ -70,7 +70,7 @@ sudo chmod 600 /opt/tail-server/.env
 | `OAUTH_TOKEN_ENCRYPTION_KEY` | `openssl rand -base64 32`. **바꾸면 저장된 애플 토큰을 풀 수 없다** |
 | `STORAGE_PUBLIC_URL` | `https://<API 주소>/files`. GSMSV면 `https://tail-api.https.gsmsv.site/files` |
 | `CORS_ALLOWED_ORIGINS` | 관리자 웹의 https origin (웹 리프레시 토큰 쿠키를 쓰므로 `*`는 안 된다) |
-| `COMPOSE_PROFILES`, `APP_BIND_ADDRESS`, `API_DOMAIN`, `ADMIN_DOMAIN`, `ADMIN_UPSTREAM` | caddy를 켤 때만 넣는다 (1-6). GSMSV 구성에서는 넣지 않는다 |
+| `COMPOSE_PROFILES`, `APP_PORT`, `API_DOMAIN`, `ADMIN_DOMAIN`, `ADMIN_UPSTREAM` | caddy를 켤 때만 넣는다 (1-6). GSMSV 구성에서는 넣지 않는다 |
 | `AI_API_KEY` | Gemini API 키 |
 | `FCM_CREDENTIALS` | Firebase 서비스 계정 키 JSON을 Base64로 한 줄. 비우면 푸시를 보내지 않는다 |
 | `GRAFANA_ADMIN_PASSWORD` | 그라파나 admin 비밀번호. 강한 값. **없으면 `docker compose`가 실패해 배포가 되지 않는다** |
@@ -81,7 +81,7 @@ sudo chmod 600 /opt/tail-server/.env
 ### 1-5. 방화벽
 
 - GSMSV 구성: SSH 포트와 8080을 연다. GSMSV가 8080으로 붙는다.
-- caddy 구성: SSH 포트와 80·443(TCP, 443은 HTTP/3용 UDP도)만 연다. 80은 인증서 발급(HTTP-01)과 https로 넘기는 데 쓴다. 8080은 `APP_BIND_ADDRESS=127.0.0.1`로 서버 안에만 게시한다.
+- caddy 구성: SSH 포트와 80·443(TCP, 443은 HTTP/3용 UDP도)만 연다. 80은 인증서 발급(HTTP-01)과 https로 넘기는 데 쓴다. 8080은 `APP_PORT=127.0.0.1:8080`로 서버 안에만 게시한다.
 - 3001(관리자 웹)도 열지 않는다. 다만 도커가 게시한 포트는 ufw 규칙을 우회하므로, 관리자 웹 쪽 compose에서 게시를 막아야 한다(1-6).
 - 5432(DB)는 열지 않는다. compose가 이미 포트를 게시하지 않는다.
 - 8081(관리 포트), 9090(프로메테우스), 3000(그라파나)도 열지 않는다. compose가 앞의 둘은 게시하지 않고, 그라파나는 127.0.0.1에만 게시한다.
@@ -96,7 +96,7 @@ caddy가 `API_DOMAIN`은 앱(`app:8080`)으로, `ADMIN_DOMAIN`은 관리자 웹(
 2. 방화벽에서 80·443을 연다(1-5).
 3. `.env`에 아래를 넣고 배포한다. `API_DOMAIN`이나 `ADMIN_DOMAIN`이 비어 있으면 caddy 컨테이너가 시작하지 않는다(`docker compose logs caddy`).
    - `COMPOSE_PROFILES=https`
-   - `APP_BIND_ADDRESS=127.0.0.1` (8080을 밖에 열지 않는다)
+   - `APP_PORT=127.0.0.1:8080` (8080을 밖에 열지 않는다)
    - `API_DOMAIN`, `ADMIN_DOMAIN`, 필요하면 `ADMIN_UPSTREAM`
    - 위 표의 `STORAGE_PUBLIC_URL`, `CORS_ALLOWED_ORIGINS`를 새 도메인으로
 4. 확인: `curl -i https://<API_DOMAIN>/api/v1/health-check`
@@ -104,8 +104,8 @@ caddy가 `API_DOMAIN`은 앱(`app:8080`)으로, `ADMIN_DOMAIN`은 관리자 웹(
 
 - API 도메인과 관리자 웹 도메인은 같은 상위 도메인 아래에 둔다(`api.<도메인>`, `admin.<도메인>`). 웹 리프레시 토큰 쿠키가 `SameSite=Lax`라 서로 다른 사이트면 쿠키가 전송되지 않는다.
 - 소셜 로그인 리다이렉트 URI(카카오·구글), 애플 Services ID의 도메인·Return URL을 https 주소로 등록한다.
-- 앱의 API 주소, 관리자 웹(Vercel rewrite)의 API 주소를 `https://<API_DOMAIN>`으로 바꾼다. `APP_BIND_ADDRESS=127.0.0.1`로 바꾸면 GSMSV 주소와 `http://<IP>:8080`은 더 이상 연결되지 않으므로 앱·웹 배포 일정과 맞춘다.
-- caddy를 다시 끄려면 먼저 `docker compose stop caddy && docker compose rm -f caddy`로 내리고(프로필을 지운 뒤에는 compose가 caddy를 찾지 못한다), `.env`에서 `COMPOSE_PROFILES`와 `APP_BIND_ADDRESS`를 지운 뒤 배포한다.
+- 앱의 API 주소, 관리자 웹(Vercel rewrite)의 API 주소를 `https://<API_DOMAIN>`으로 바꾼다. `APP_PORT=127.0.0.1:8080`로 바꾸면 GSMSV 주소와 `http://<IP>:8080`은 더 이상 연결되지 않으므로 앱·웹 배포 일정과 맞춘다.
+- caddy를 다시 끄려면 먼저 `docker compose stop caddy && docker compose rm -f caddy`로 내리고(프로필을 지운 뒤에는 compose가 caddy를 찾지 못한다), `.env`에서 `COMPOSE_PROFILES`와 `APP_PORT`를 지운 뒤 배포한다.
 - `caddy-data` 볼륨에 인증서가 있다. 지우면 다시 발급받는데, Let's Encrypt는 같은 도메인 발급 횟수를 제한한다.
 
 ## 2. SSH 키
