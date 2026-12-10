@@ -97,7 +97,7 @@ class AnimalControllerTest {
     @WithMockUserId(7L)
     void 개체_상세를_명세_형식으로_돌려준다() throws Exception {
         given(animalService.getAnimal(12L)).willReturn(new AnimalResponse(
-                12L, "망고", "레오파드 게코", "탠저린", Sex.FEMALE, LocalDate.of(2025, 6, 20), 4, "핫존 32℃",
+                12L, "망고", "레오파드 게코", 1L, "탠저린", Sex.FEMALE, LocalDate.of(2025, 6, 20), 4, "핫존 32℃",
                 new FeedResponse(FeedStatus.UPCOMING, LocalDate.of(2026, 10, 14), LocalDate.of(2026, 10, 18), 1),
                 new ShedSummary(LocalDate.of(2026, 9, 22), false, 32, LocalDate.of(2026, 10, 24), false),
                 new WeightSummaryResponse(new BigDecimal("57.8"), new BigDecimal("2.8")),
@@ -112,6 +112,7 @@ class AnimalControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.id").value(12))
                 .andExpect(jsonPath("$.data.species").value("레오파드 게코"))
+                .andExpect(jsonPath("$.data.speciesId").value(1))
                 .andExpect(jsonPath("$.data.sex").value("FEMALE"))
                 .andExpect(jsonPath("$.data.hatchDate").value("2025-06-20"))
                 .andExpect(jsonPath("$.data.feedIntervalDays").value(4))
