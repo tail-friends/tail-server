@@ -1,8 +1,10 @@
 package com.tailfriends.admin.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.BDDMockito.given;
+import static org.mockito.Mockito.verify;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,12 +12,15 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import com.tailfriends.admin.dto.AdminSpeciesGuideResponse;
 import com.tailfriends.admin.service.AdminSpeciesGuideService;
+import com.tailfriends.global.exception.BusinessException;
+import com.tailfriends.global.exception.ErrorCode;
 import com.tailfriends.global.support.WebMvcTestSupport;
 import com.tailfriends.global.support.WithMockUserId;
 import com.tailfriends.species.domain.GuideSection;
 import com.tailfriends.species.dto.SpeciesGuideResponse;
 import com.tailfriends.user.domain.Role;
 import com.tailfriends.user.repository.UserRepository;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Optional;
@@ -60,7 +65,33 @@ class AdminSpeciesGuideControllerTest {
                 .andExpect(jsonPath("$.data.sections[0].key").value("FEED"))
                 .andExpect(jsonPath("$.data.sections[0].title").value("먹이"))
                 .andExpect(jsonPath("$.data.updatedAt").value("2026-10-21"))
-                .andExpect(jsonPath("$.data.updatedBy").value("운영자"));
+                .andExpect(jsonPath("$.data.updatedBy").value("운영자"))
+                .andExpect(jsonPath("$.data.savedAt").value("2026-10-20T15:30:00.123456Z"));
+    }
+
+    @Test
+    @WithMockUserId(role = "ADMIN")
+    void 저장_요청의_baseSavedAt을_서비스에_넘긴다() throws Exception {
+        given(adminSpeciesGuideService.saveGuide(eq(1L), any())).willReturn(guide());
+
+        mockMvc.perform(put("/api/v1/admin/species/1/guide").contentType(MediaType.APPLICATION_JSON).content("""
+                        { "sections": [], "baseSavedAt": "2026-10-20T15:30:00.123456Z" }
+                        """))
+                .andExpect(status().isOk());
+
+        verify(adminSpeciesGuideService).saveGuide(eq(1L), argThat(request ->
+                Instant.parse("2026-10-20T15:30:00.123456Z").equals(request.baseSavedAt())));
+    }
+
+    @Test
+    @WithMockUserId(role = "ADMIN")
+    void 다른_운영자가_먼저_저장했으면_409() throws Exception {
+        given(adminSpeciesGuideService.saveGuide(eq(1L), any()))
+                .willThrow(new BusinessException(ErrorCode.GUIDE_CONFLICT));
+
+        mockMvc.perform(put("/api/v1/admin/species/1/guide").contentType(MediaType.APPLICATION_JSON).content(BODY))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.error.code").value("GUIDE_CONFLICT"));
     }
 
     @Test
@@ -72,7 +103,8 @@ class AdminSpeciesGuideControllerTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sections[0].body").value("귀뚜라미, 밀웜"))
                 .andExpect(jsonPath("$.data.updatedAt").value("2026-10-21"))
-                .andExpect(jsonPath("$.data.updatedBy").value("운영자"));
+                .andExpect(jsonPath("$.data.updatedBy").value("운영자"))
+                .andExpect(jsonPath("$.data.savedAt").value("2026-10-20T15:30:00.123456Z"));
     }
 
     @Test
@@ -86,7 +118,7 @@ class AdminSpeciesGuideControllerTest {
         return new AdminSpeciesGuideResponse(1L, "레오파드 게코",
                 List.of(new SpeciesGuideResponse.Section(GuideSection.FEED, "먹이", "귀뚜라미, 밀웜",
                         LocalDate.of(2026, 10, 21))),
-                LocalDate.of(2026, 10, 21), "운영자");
+                LocalDate.of(2026, 10, 21), "운영자", Instant.parse("2026-10-20T15:30:00.123456Z"));
     }
 
     @Test

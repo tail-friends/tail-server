@@ -49,7 +49,7 @@ cp .env.example .env                        # 처음 한 번. 로컬은 값을 �
 docker compose --profile app up -d --build  # 서버 + DB 실행 (처음엔 빌드 때문에 몇 분 걸림)
 ```
 
-- Swagger UI: http://localhost:8080/swagger-ui
+- Swagger UI: http://localhost:8080/swagger-ui (운영: https://tail-api.https.gsmsv.site/swagger-ui)
 - 최신 코드로 다시 띄우기: `git pull` 후 같은 명령을 다시 실행
 - 끄기: `docker compose --profile app down` (DB 데이터와 올린 사진은 남음)
 - DB와 사진까지 처음부터: `docker compose --profile app down -v`
