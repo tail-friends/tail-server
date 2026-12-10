@@ -47,6 +47,7 @@ public enum ErrorCode {
     ALREADY_OWNED(HttpStatus.CONFLICT, "이미 가진 아이템이에요"),
     ENCLOSURE_LIMIT_EXCEEDED(HttpStatus.CONFLICT, "사진 테마는 10개까지 만들 수 있어요"),
     UNDO_EXPIRED(HttpStatus.CONFLICT, "되돌릴 수 있는 시간이 지났어요"),
+    GUIDE_CONFLICT(HttpStatus.CONFLICT, "다른 운영자가 먼저 가이드를 저장했어요"),
 
     // 422
     NO_REPTILE_IN_PHOTO(HttpStatus.UNPROCESSABLE_ENTITY, "사진에서 파충류를 찾지 못했어요"),
