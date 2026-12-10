@@ -2,6 +2,7 @@ package com.tailfriends.animal.dto;
 
 import com.tailfriends.animal.domain.AnimalCharacter;
 import com.tailfriends.animal.domain.RenderStyle;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.math.BigDecimal;
 import java.util.Locale;
 
@@ -26,6 +27,7 @@ public record CharacterResponse(
                 new Extra(character.getHeadSize(), character.getTailWidth(), character.getPatternDensity()));
     }
 
+    @Schema(name = "CharacterColors")
     public record Colors(
             String body,
             String pattern,
@@ -34,6 +36,7 @@ public record CharacterResponse(
     ) {
     }
 
+    @Schema(name = "CharacterExtra")
     public record Extra(
             BigDecimal headSize,
             BigDecimal tailWidth,

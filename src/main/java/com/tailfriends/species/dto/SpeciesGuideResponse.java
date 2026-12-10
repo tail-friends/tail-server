@@ -4,6 +4,7 @@ import com.tailfriends.global.util.KstDate;
 import com.tailfriends.species.domain.GuideSection;
 import com.tailfriends.species.domain.Species;
 import com.tailfriends.species.domain.SpeciesGuide;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.time.LocalDate;
 import java.util.Comparator;
 import java.util.List;
@@ -27,6 +28,7 @@ public record SpeciesGuideResponse(
                         .toList());
     }
 
+    @Schema(name = "SpeciesGuideSection")
     public record Section(
             GuideSection key,
             String title,
