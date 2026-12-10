@@ -28,24 +28,35 @@ services:
     environment:
       DB_URL: jdbc:postgresql://postgres:5432/${POSTGRES_DB:-tailfriends}
       STORAGE_LOCAL_PATH: /app/storage
-    # 밖에서는 caddy(443)로만 들어온다. 8080은 서버 안(배포 헬스 체크)에서만 연다
+    # 기본은 GSMSV HTTPS가 8080으로 붙으므로 밖에 연다. caddy(https 프로필)를 쓸 때는
+    # APP_PORT=127.0.0.1:8080으로 서버 안(배포 헬스 체크)에서만 연다 (docs/deploy.md 1-6)
     ports:
-      - "127.0.0.1:8080:8080"
+      - "${APP_PORT:-8080}:8080"
     volumes:
       - photo-data:/app/storage
     depends_on:
       postgres:
         condition: service_healthy
 
-  # HTTPS 리버스 프록시. API_DOMAIN → app, ADMIN_DOMAIN → 관리자 웹(ADMIN_UPSTREAM)
-  # 관리자 웹은 지금 서버의 3001 포트에 떠 있어 host.docker.internal:3001로 넘긴다 (docs/deploy.md 1-6)
+  # HTTPS 리버스 프록시(선택). .env에 COMPOSE_PROFILES=https를 넣었을 때만 뜬다 (docs/deploy.md 1-6)
+  # API_DOMAIN → app, ADMIN_DOMAIN → 관리자 웹(ADMIN_UPSTREAM)
+  # 관리자 웹은 지금 서버의 3001 포트에 떠 있어 host.docker.internal:3001로 넘긴다
   caddy:
     image: caddy:2.10.0
     container_name: tailfriends-caddy
     restart: unless-stopped
+    profiles: [https]
+    # 도메인 검사는 compose의 :?가 아니라 여기서 한다. compose는 꺼진 프로필의 서비스도 보간해서
+    # :?를 쓰면 caddy를 안 쓰는 서버에서도 배포가 실패한다
+    entrypoint: ["/bin/sh", "-c"]
+    command:
+      - >-
+        if [ -z "$$API_DOMAIN" ] || [ -z "$$ADMIN_DOMAIN" ]; then
+        echo "API_DOMAIN, ADMIN_DOMAIN is required" >&2; exit 1; fi;
+        exec caddy run --config /etc/caddy/Caddyfile --adapter caddyfile
     environment:
-      API_DOMAIN: ${API_DOMAIN:?API_DOMAIN is required}
-      ADMIN_DOMAIN: ${ADMIN_DOMAIN:?ADMIN_DOMAIN is required}
+      API_DOMAIN: ${API_DOMAIN:-}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-}
       ADMIN_UPSTREAM: ${ADMIN_UPSTREAM:-host.docker.internal:3001}
     ports:
       - "80:80"
