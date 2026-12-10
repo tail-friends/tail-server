@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import com.jayway.jsonpath.JsonPath;
 import com.tailfriends.global.security.JwtProvider;
 import com.tailfriends.global.support.AdminTokens;
 import com.tailfriends.global.support.IntegrationTestSupport;
@@ -37,7 +38,7 @@ class SpeciesGuideIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.sections", hasSize(0)));
 
-        save(2, """
+        String first = save(2, """
                 { "sections": [
                   { "key": "HEALTH", "body": "탈피 부전 주의" },
                   { "key": "HABIT", "body": "야행성" },
@@ -46,13 +47,16 @@ class SpeciesGuideIntegrationTest extends IntegrationTestSupport {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.speciesId").value(2))
                 .andExpect(jsonPath("$.data.sections[*].key").value(contains("HABIT", "FEED", "HEALTH")))
-                .andExpect(jsonPath("$.data.sections[0].updatedAt").value(LocalDate.now(KstDate.ZONE).toString()));
+                .andExpect(jsonPath("$.data.sections[0].updatedAt").value(LocalDate.now(KstDate.ZONE).toString()))
+                .andReturn().getResponse().getContentAsString();
+        String savedAt = JsonPath.read(first, "$.data.savedAt");
 
         save(2, """
                 { "sections": [
                   { "key": "HABIT", "body": "야행성, 온순함" },
-                  { "key": "ENV", "body": "핫존 32도" } ] }
-                """)
+                  { "key": "ENV", "body": "핫존 32도" } ],
+                  "baseSavedAt": "%s" }
+                """.formatted(savedAt))
                 .andExpect(status().isOk());
 
         mockMvc.perform(get("/api/v1/species/2/guide"))
