@@ -21,6 +21,27 @@ class ProdProfileConfigTest {
     }
 
     @Test
+    void 운영_프로필은_Swagger를_열고_서버_주소를_GSMSV_https로_둔다() {
+        try (ConfigurableApplicationContext context = run(Map.of(), "prod")) {
+            assertThat(context.getEnvironment().getProperty("springdoc.api-docs.enabled", Boolean.class, true))
+                    .isTrue();
+            assertThat(context.getEnvironment().getProperty("springdoc.swagger-ui.enabled", Boolean.class, true))
+                    .isTrue();
+            assertThat(context.getEnvironment().getProperty("app.swagger.server-url"))
+                    .isEqualTo("https://tail-api.https.gsmsv.site");
+        }
+    }
+
+    @Test
+    void 운영_Swagger_서버_주소는_환경_변수로_바꿀_수_있다() {
+        try (ConfigurableApplicationContext context =
+                     run(Map.of("SWAGGER_SERVER_URL", "https://api.example.com"), "prod")) {
+            assertThat(context.getEnvironment().getProperty("app.swagger.server-url"))
+                    .isEqualTo("https://api.example.com");
+        }
+    }
+
+    @Test
     void 운영_프로필에서_환경_변수로_테스트_로그인을_켜면_서버가_뜨지_않는다() {
         assertThatThrownBy(() -> run(Map.of("DEV_LOGIN_ENABLED", "true"), "prod"))
                 .rootCause()
