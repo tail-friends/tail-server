@@ -12,11 +12,11 @@ dev:
   login:
     enabled: false
 
-springdoc:
-  api-docs:
-    enabled: false
-  swagger-ui:
-    enabled: false
+# 운영에서도 Swagger(/swagger-ui, /v3/api-docs)를 공개한다. 프록시(GSMSV) 뒤라 요청 주소로 잡으면 http가 되므로
+# 서버 주소를 https로 정해 둔다
+app:
+  swagger:
+    server-url: ${SWAGGER_SERVER_URL:https://tail-api.https.gsmsv.site}
 
 logging:
   level:

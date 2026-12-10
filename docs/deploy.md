@@ -75,6 +75,7 @@ sudo chmod 600 /opt/tail-server/.env
 | `FCM_CREDENTIALS` | Firebase 서비스 계정 키 JSON을 Base64로 한 줄. 비우면 푸시를 보내지 않는다 |
 | `GRAFANA_ADMIN_PASSWORD` | 그라파나 admin 비밀번호. 강한 값. **없으면 `docker compose`가 실패해 배포가 되지 않는다** |
 | `DEV_LOGIN_ENABLED` | **넣지 않는다.** 켜면 서버가 시작되지 않는다 |
+| `SWAGGER_SERVER_URL` | 넣지 않아도 된다. 운영 Swagger의 서버 주소로 기본 `https://tail-api.https.gsmsv.site`. API 주소를 바꿀 때만 넣는다 |
 
 `DB_URL`과 `STORAGE_LOCAL_PATH`는 `docker-compose.prod.yml`이 덮어쓰므로 적지 않아도 된다.
 
