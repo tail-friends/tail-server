@@ -4,6 +4,7 @@ import com.fasterxml.jackson.annotation.JsonInclude;
 import com.tailfriends.enclosure.domain.BackgroundType;
 import com.tailfriends.enclosure.domain.Enclosure;
 import com.tailfriends.enclosure.domain.EnclosureObject;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 import java.util.Locale;
 
@@ -50,6 +51,7 @@ public sealed interface BackgroundResponse {
     ) implements BackgroundResponse {
     }
 
+    @Schema(name = "BackgroundObject")
     record ObjectResponse(String type, double x, double y) {
 
         static ObjectResponse from(EnclosureObject object) {

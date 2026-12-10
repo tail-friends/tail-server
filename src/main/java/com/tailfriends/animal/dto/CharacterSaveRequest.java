@@ -5,6 +5,7 @@ import com.tailfriends.animal.domain.CharacterLook;
 import com.tailfriends.animal.domain.PatternType;
 import com.tailfriends.animal.domain.RenderStyle;
 import com.tailfriends.species.domain.Shape;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.DecimalMax;
 import jakarta.validation.constraints.DecimalMin;
@@ -36,6 +37,7 @@ public record CharacterSaveRequest(
                 values.headSize(), values.tailWidth(), values.patternDensity());
     }
 
+    @Schema(name = "CharacterSaveColors")
     public record Colors(
             @NotNull @Pattern(regexp = HEX_COLOR, message = HEX_COLOR_MESSAGE) String body,
             @NotNull @Pattern(regexp = HEX_COLOR, message = HEX_COLOR_MESSAGE) String pattern,
@@ -47,6 +49,7 @@ public record CharacterSaveRequest(
     /**
      * 0~1, 소수 둘째 자리까지. 지금 그림에 쓰지 않아도 저장한다.
      */
+    @Schema(name = "CharacterSaveExtra")
     public record Extra(
             @DecimalMin("0") @DecimalMax("1") @Digits(integer = 1, fraction = 2) BigDecimal headSize,
             @DecimalMin("0") @DecimalMax("1") @Digits(integer = 1, fraction = 2) BigDecimal tailWidth,

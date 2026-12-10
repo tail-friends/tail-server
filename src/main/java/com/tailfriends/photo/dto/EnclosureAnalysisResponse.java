@@ -1,6 +1,7 @@
 package com.tailfriends.photo.dto;
 
 import com.tailfriends.photo.ai.EnclosureAnalysis;
+import io.swagger.v3.oas.annotations.media.Schema;
 import java.util.List;
 
 /**
@@ -12,6 +13,7 @@ public record EnclosureAnalysisResponse(
         List<ObjectResponse> objects
 ) {
 
+    @Schema(name = "EnclosureAnalysisObject")
     public record ObjectResponse(String type, double x, double y) {
     }
 

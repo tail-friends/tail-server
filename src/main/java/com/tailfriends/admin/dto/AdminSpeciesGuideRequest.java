@@ -1,6 +1,7 @@
 package com.tailfriends.admin.dto;
 
 import com.tailfriends.species.domain.GuideSection;
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
@@ -19,6 +20,7 @@ public record AdminSpeciesGuideRequest(
         Instant baseSavedAt
 ) {
 
+    @Schema(name = "AdminSpeciesGuideSection")
     public record Section(
             @NotNull GuideSection key,
             @NotBlank @Size(max = 2000) String body
