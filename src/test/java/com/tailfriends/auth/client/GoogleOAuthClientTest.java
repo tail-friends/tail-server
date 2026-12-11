@@ -52,6 +52,24 @@ class GoogleOAuthClientTest {
     }
 
     @Test
+    void 앱의_serverAuthCode는_빈_redirect_uri로_교환한다() {
+        server.expect(requestTo(GoogleOAuthClient.TOKEN_URL))
+                .andExpect(content().formDataContains(Map.of(
+                        "client_id", "google-id",
+                        "client_secret", "google-secret",
+                        "redirect_uri", "",
+                        "code", "server-auth-code")))
+                .andRespond(withSuccess("{\"access_token\":\"google-access\"}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(GoogleOAuthClient.USER_URL))
+                .andRespond(withSuccess("{ \"sub\": \"1098765\" }", MediaType.APPLICATION_JSON));
+
+        OAuthUserInfo user = client.fetchUser("server-auth-code", null);
+
+        assertThat(user.providerId()).isEqualTo("1098765");
+        server.verify();
+    }
+
+    @Test
     void 사용자_정보_조회가_거부되면_OAUTH_FAILED() {
         server.expect(requestTo(GoogleOAuthClient.TOKEN_URL))
                 .andRespond(withSuccess("{\"access_token\":\"google-access\"}", MediaType.APPLICATION_JSON));
