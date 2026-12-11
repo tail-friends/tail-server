@@ -30,6 +30,10 @@ public class GoogleOAuthClient implements OAuthClient {
         return Provider.GOOGLE;
     }
 
+    /**
+     * 웹은 인가 요청 때의 redirect URI로, 앱(Google Sign-In SDK의 serverAuthCode)은 빈 redirect URI로 교환한다.
+     * 앱의 serverClientId는 GOOGLE_CLIENT_ID(웹 클라이언트 ID)와 같아야 한다.
+     */
     @Override
     public OAuthUserInfo fetchUser(String code, String redirectUri) {
         OAuthProperties.Registration registration = properties.google();
@@ -40,7 +44,7 @@ public class GoogleOAuthClient implements OAuthClient {
         MultiValueMap<String, String> form = new LinkedMultiValueMap<>();
         form.add("grant_type", "authorization_code");
         form.add("client_id", registration.clientId());
-        form.add("redirect_uri", redirectUri);
+        form.add("redirect_uri", redirectUri == null ? "" : redirectUri);
         form.add("code", code);
         if (StringUtils.hasText(registration.clientSecret())) {
             form.add("client_secret", registration.clientSecret());
