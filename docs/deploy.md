@@ -74,6 +74,7 @@ sudo chmod 600 /opt/tail-server/.env
 | `AI_API_KEY` | Gemini API 키 |
 | `FCM_CREDENTIALS` | Firebase 서비스 계정 키 JSON을 Base64로 한 줄. 비우면 푸시를 보내지 않는다 |
 | `GRAFANA_ADMIN_PASSWORD` | 그라파나 admin 비밀번호. 강한 값. **없으면 `docker compose`가 실패해 배포가 되지 않는다** |
+| `ALERT_DISCORD_WEBHOOK_URL` | 그라파나 알림을 보낼 Discord 웹훅 주소(6. 모니터링). 비우면 알림이 나가지 않는다 |
 | `DEV_LOGIN_ENABLED` | **넣지 않는다.** 켜면 서버가 시작되지 않는다 |
 | `SWAGGER_SERVER_URL` | 넣지 않아도 된다. 운영 Swagger의 서버 주소로 기본 `https://tail-api.https.gsmsv.site`. API 주소를 바꿀 때만 넣는다 |
 
@@ -198,6 +199,23 @@ ssh -N -L 3000:127.0.0.1:3000 deploy@<서버 주소>
 - 지표는 15일 또는 2GB까지 보관한다(`docker-compose.prod.yml`의 `--storage.tsdb.retention.*`).
 - 대시보드 JSON은 배포 뒤 30초 안에 다시 불러온다. 데이터소스 설정(`monitoring/grafana/provisioning/datasources`)을 바꿨다면 `docker compose restart grafana`가 필요하다.
 - `GRAFANA_ADMIN_PASSWORD`는 그라파나를 처음 만들 때만 적용된다(볼륨에 저장). 나중에 바꾸려면 `docker compose exec grafana grafana cli admin reset-admin-password <새 비밀번호>`.
+
+### 알림
+
+`monitoring/grafana/provisioning/alerting/tail-server.yml`의 규칙을 1분마다 평가해 `.env`의 `ALERT_DISCORD_WEBHOOK_URL`로 보낸다. 같은 알림은 4시간마다 다시 보내고, 풀리면 해결 메시지를 보낸다.
+
+| 알림 | 조건 |
+|---|---|
+| 서버 응답 없음 | 프로메테우스가 `app:8081`을 2분 넘게 수집하지 못함 (배포 재시작은 1분 안에 끝나 울리지 않는다) |
+| 5xx 비율 높음 | 5분 동안 5xx가 5건 이상이고 전체의 5% 초과, 5분 지속 |
+| 응답 지연 | p95가 2초 초과, 10분 지속 (10분 요청 20건 이상일 때만. 사진 AI 분석·리포트·내보내기 제외) |
+| DB 커넥션 대기 | 커넥션을 기다리는 요청이 5분 넘게 있음 |
+| 힙 메모리 부족 | 힙 사용률 90% 초과, 15분 지속 |
+
+- 그라파나는 알림 규칙을 시작할 때만 읽는다. 규칙을 바꾼 PR이 배포되면 서버에서 `docker compose restart grafana`로 다시 불러온다. 웹훅 주소를 바꿨을 때는 `docker compose up -d grafana`.
+- 프로비저닝으로 넣은 규칙은 그라파나 화면에서 고칠 수 없다. 이 파일을 고쳐 PR로 반영한다.
+- 웹훅이 비면 연결되지 않는 주소(`127.0.0.1:9`)로 대신 채운다. 주소가 비면 그라파나가 시작하지 못하기 때문이다. 이때 알림은 그라파나 로그에 전송 실패로만 남는다.
+- 알림이 오는지 보려면 그라파나 → Alerting → Contact points → discord → **Test**.
 
 ## 7. 롤백·재배포
 

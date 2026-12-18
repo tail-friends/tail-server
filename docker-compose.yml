@@ -63,6 +63,8 @@ services:
       GF_SECURITY_ADMIN_USER: admin
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
       GF_USERS_ALLOW_SIGN_UP: "false"
+      # 알림을 보낼 Discord 웹훅. 비면 그라파나가 뜨지 않으므로 연결되지 않는 주소를 넣는다(알림만 안 나간다)
+      ALERT_DISCORD_WEBHOOK_URL: ${ALERT_DISCORD_WEBHOOK_URL:-http://127.0.0.1:9/alert-webhook-not-set}
     ports:
       - "${GRAFANA_PORT:-3000}:3000"
     volumes:
